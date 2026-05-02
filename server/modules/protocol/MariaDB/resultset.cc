@@ -117,12 +117,14 @@ Data create_columndef(const std::string& name, uint8_t seqno, uint64_t caps)
     }
 
     *ptr++ = 0x0c;      // Length of next fields always 12
-    *ptr++ = 0x3f;      // Character set
+    // Charset id (2 bytes LE). 63 was "binary"; mysql prints binary columns as 0x hex literals.
+    *ptr++ = 45;        // utf8mb4 (MySQL / MariaDB client default text)
     *ptr++ = 0;
     mariadb::set_byte4(ptr, 255);   // Length of column
     ptr += 4;
     *ptr++ = TABLE_COL_TYPE_VARCHAR;
-    *ptr++ = 0x81;      // Two bytes of flags
+    // 0x0001 = NOT_NULL only (was 0x0081 with BINARY: clients print 0x hex for "binary" strings)
+    *ptr++ = 0x01;
     *ptr++ = 0x00;
     *ptr++ = 0;
     *ptr++ = 0;
@@ -140,7 +142,7 @@ Data create_eof(uint8_t seqno)
 Data create_ok_packet_as_eof(uint8_t seqno)
 {
     uint8_t ok[] =
-    {0x7, 0x0, 0x0, 0x1,// packet header
+    {0x7, 0x0, 0x0, 0x0,
      0xfe,              // OK-packet-as-EOF-packet header byte
      0x0,               // affected rows
      0x0,               // last_insert_id
@@ -148,6 +150,7 @@ Data create_ok_packet_as_eof(uint8_t seqno)
      0x0, 0x0           // warnings
     };
 
+    ok[3] = seqno;
     return {std::begin(ok), std::end(ok)};
 }
 

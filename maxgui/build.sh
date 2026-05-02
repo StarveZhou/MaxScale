@@ -24,4 +24,4 @@ set -o pipefail
 # Piping the output through `tee` works around a problem in npm where it always
 # prints verbose output: https://github.com/npm/cli/issues/3314
 export VITE_OUT_DIR=$PWD
-(npm ci --omit=dev && npm run build) |& tee
+(npm ci --omit=dev --no-audit --no-fund && npm run build) |& tee
